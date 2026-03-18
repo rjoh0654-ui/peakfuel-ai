@@ -1,0 +1,384 @@
+import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { Check, ChevronRight, Clock3, Droplets, Dumbbell, Goal, ShieldCheck, Sparkles, Zap } from "lucide-react";
+
+const sports = [
+  { value: "swimming", label: "Swimming" },
+  { value: "track", label: "Track & Field" },
+  { value: "soccer", label: "Soccer" },
+  { value: "basketball", label: "Basketball" },
+  { value: "football", label: "Football" },
+  { value: "lifting", label: "Lifting" },
+  { value: "other", label: "Other" },
+];
+
+const goals = [
+  { value: "perform", label: "Perform Better" },
+  { value: "gain", label: "Build Muscle" },
+  { value: "maintain", label: "Maintain" },
+  { value: "lean", label: "Lean Out" },
+];
+
+const STRIPE_LINKS = {
+  starter: "https://buy.stripe.com/your-starter-link",
+  performance: "https://buy.stripe.com/your-performance-link",
+  elite: "https://buy.stripe.com/your-elite-link",
+};
+
+const plans = [
+  {
+    name: "Starter",
+    price: "$9",
+    badge: "Fast entry",
+    description: "A clean personalized fueling plan for your normal training week.",
+    cta: "Start Starter",
+    features: ["1 athlete profile", "Daily meal timing", "Hydration guidance", "Recovery checklist"],
+  },
+  {
+    name: "Performance",
+    price: "$19",
+    badge: "Best seller",
+    description: "The best balance of personalization, performance support, and value.",
+    cta: "Get Performance",
+    featured: true,
+    features: ["Everything in Starter", "Training-day adjustments", "Pre-workout suggestions", "Post-workout recovery plan"],
+  },
+  {
+    name: "Elite",
+    price: "$39",
+    badge: "Most complete",
+    description: "Built for committed athletes with more intense schedules and race days.",
+    cta: "Choose Elite",
+    features: ["Everything in Performance", "Competition-day fueling", "Extra schedule flexibility", "Priority support"],
+  },
+];
+
+function minutesFromTime(value) {
+  if (!value) return null;
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function formatTime(totalMinutes) {
+  if (totalMinutes == null) return "";
+  const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+  let hours = Math.floor(normalized / 60);
+  const minutes = normalized % 60;
+  const suffix = hours >= 12 ? "PM" : "AM";
+  hours = hours % 12 || 12;
+  return `${hours}:${String(minutes).padStart(2, "0")} ${suffix}`;
+}
+
+function buildPlan({ sport, goal, wakeTime, practiceTime, bedTime, doubleDay }) {
+  const wake = minutesFromTime(wakeTime) ?? 420;
+  const practice = minutesFromTime(practiceTime) ?? 960;
+  const bed = minutesFromTime(bedTime) ?? 1320;
+
+  const sportMap = {
+    swimming: "steady carbs + hydration",
+    track: "quick energy + recovery",
+    soccer: "carbs + electrolytes",
+    basketball: "light fuel + fluids",
+    football: "bigger meals + recovery",
+    lifting: "protein + carbs",
+    other: "balanced performance fuel",
+  };
+
+  const goalMap = {
+    perform: "Keep energy high and steady all day.",
+    gain: "Prioritize an extra snack and stronger post-training recovery.",
+    maintain: "Stay consistent and avoid long gaps without eating.",
+    lean: "Keep protein high and time carbs around training.",
+  };
+
+  const focus = sportMap[sport] || sportMap.other;
+  const goalText = goalMap[goal] || goalMap.perform;
+
+  const items = [
+    {
+      time: formatTime(wake + 30),
+      title: "Breakfast",
+      desc: `Start with ${goal === "gain" ? "a larger meal with" : "a balanced mix of"} carbs, protein, and fluids.`,
+    },
+    {
+      time: formatTime(wake + 210),
+      title: "Mid-morning snack",
+      desc: `Keep energy stable with something easy to digest focused on ${focus}.`,
+    },
+    {
+      time: formatTime(practice - 180),
+      title: "Lunch / main meal",
+      desc: "Base this meal around rice, potatoes, pasta, fruit, and a lean protein.",
+    },
+    {
+      time: formatTime(practice - 60),
+      title: "Pre-training fuel",
+      desc: `Eat a lighter carb-focused snack 45–75 minutes before training.`,
+    },
+    {
+      time: formatTime(practice + 75),
+      title: "Recovery window",
+      desc: goal === "lean"
+        ? "Get protein in quickly, then add a smart carb portion based on training length."
+        : "Get protein + carbs soon after training to speed up recovery.",
+    },
+    {
+      time: formatTime(Math.min(bed - 120, practice + 150)),
+      title: "Dinner",
+      desc: doubleDay
+        ? "Refill aggressively with carbs, protein, fluids, and sodium after your second session."
+        : "Finish the day with a full meal that helps you recover overnight.",
+    },
+  ];
+
+  if (doubleDay) {
+    items.splice(2, 0, {
+      time: formatTime(practice - 300),
+      title: "Extra fuel block",
+      desc: "Because of the double day, add one more snack to protect energy and recovery.",
+    });
+  }
+
+  return {
+    headline: `${sport === "swimming" ? "Swim" : "Training"} day plan`,
+    focus,
+    goalText,
+    items,
+  };
+}
+
+function LockedPreviewCard({ plan }) {
+  const visibleItems = plan.items.slice(0, 3);
+  const lockedItems = plan.items.slice(3);
+
+  return (
+    <LockedPreviewCard plan={plan} />
+          </div>
+
+          <div id="preview" className="rounded-[34px] border border-zinc-200 bg-white p-5 shadow-xl shadow-zinc-200/60">
+            <div className="flex flex-col gap-4 rounded-[28px] bg-gradient-to-br from-sky-500 via-cyan-500 to-zinc-900 p-6 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-100">Preview generated for you</div>
+                  <h3 className="mt-2 text-2xl font-semibold">{plan.headline}</h3>
+                </div>
+                <div className="rounded-2xl bg-white/10 px-3 py-2 text-xs font-semibold">Goal: {goals.find((g) => g.value === form.goal)?.label}</div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  { icon: Goal, title: "Priority", value: plan.goalText },
+                  { icon: Dumbbell, title: "Sport focus", value: plan.focus },
+                  { icon: Droplets, title: "Hydration", value: "Front-load fluids before training and refill after." },
+                ].map(({ icon: Icon, title, value }) => (
+                  <div key={title} className="rounded-3xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
+                    <Icon className="h-5 w-5 text-white" />
+                    <div className="mt-3 text-sm font-semibold">{title}</div>
+                    <p className="mt-2 text-sm leading-7 text-sky-50/90">{value}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              {plan.items.map((item, index) => (
+                <motion.div
+                  key={`${item.time}-${item.title}`}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, delay: index * 0.03 }}
+                  className="flex gap-4 rounded-3xl border border-zinc-200 p-4 transition hover:border-sky-300 hover:shadow-sm"
+                >
+                  <div className="min-w-[92px] rounded-2xl bg-zinc-950 px-3 py-3 text-center text-xs font-semibold text-white">
+                    {item.time}
+                  </div>
+                  <div>
+                    <div className="text-base font-semibold text-zinc-950">{item.title}</div>
+                    <p className="mt-1 text-sm leading-7 text-zinc-600">{item.desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" className="bg-zinc-50 py-20">
+        <div className="mx-auto max-w-7xl px-6 lg:px-8">
+          <SectionTitle
+            eyebrow="How it works"
+            title="A cleaner funnel makes this easier to sell."
+            text="This version is designed to create curiosity, build trust fast, and give people enough value in the preview that buying the full version feels natural."
+          />
+
+          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+            {[
+              {
+                step: "01",
+                title: "Grab attention",
+                text: "The headline hits a direct pain point athletes already feel: not knowing how to fuel around practice.",
+              },
+              {
+                step: "02",
+                title: "Show the product live",
+                text: "The interactive preview makes the product feel real, premium, and immediately useful.",
+              },
+              {
+                step: "03",
+                title: "Convert with clarity",
+                text: "Benefit-focused pricing and clean CTAs push visitors toward the obvious next step.",
+              },
+            ].map((item) => (
+              <div key={item.step} className="rounded-[30px] border border-zinc-200 bg-white p-8 shadow-sm">
+                <div className="text-sm font-semibold text-sky-600">{item.step}</div>
+                <h3 className="mt-4 text-xl font-semibold text-zinc-950">{item.title}</h3>
+                <p className="mt-3 text-sm leading-7 text-zinc-600">{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="results" className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+        <div className="grid gap-10 lg:grid-cols-[0.98fr_1.02fr] lg:items-center">
+          <div>
+            <SectionTitle
+              eyebrow="Sales optimization"
+              title="What makes this page stronger for conversions."
+              text="This is not just prettier. It is structured to reduce confusion and push people toward action faster."
+            />
+
+            <div className="mt-8 space-y-4">
+              {[
+                "Clear promise above the fold instead of generic wellness language.",
+                "Live preview before checkout so visitors understand the value immediately.",
+                "Premium contrast and stronger visual hierarchy so buttons stand out.",
+                "Pricing cards framed around outcomes, not just features.",
+                "Shorter decision path from landing to purchase intent.",
+              ].map((item) => (
+                <div key={item} className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+                  <Check className="mt-0.5 h-5 w-5 text-sky-600" />
+                  <p className="text-sm leading-7 text-zinc-700">{item}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            {[
+              {
+                title: "For tired athletes",
+                text: "Speak to low energy, slow recovery, and never knowing the right timing.",
+              },
+              {
+                title: "For performance-minded parents",
+                text: "The clean structure also works for parents willing to buy something useful for their kid.",
+              },
+              {
+                title: "For school sports teams",
+                text: "This could later become a team offer with multiple athlete plans in one product.",
+              },
+              {
+                title: "For upsells",
+                text: "You can add follow-up offers like race-day fueling guides or sport-specific packs.",
+              },
+            ].map((card) => (
+              <div key={card.title} className="rounded-[30px] border border-zinc-200 bg-gradient-to-br from-white to-zinc-50 p-6 shadow-sm">
+                <h3 className="text-lg font-semibold text-zinc-950">{card.title}</h3>
+                <p className="mt-3 text-sm leading-7 text-zinc-600">{card.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="pricing" className="bg-zinc-950 py-20 text-white">
+        <div className="mx-auto max-w-7xl px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-sky-300">Pricing</p>
+            <h2 className="mt-3 text-4xl font-semibold tracking-tight">A clean pricing stack that nudges people to the middle option.</h2>
+            <p className="mt-5 text-base leading-8 text-zinc-300">
+              The Performance plan is framed as the obvious choice, which is usually best for conversion.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            {plans.map((plan) => (
+              <div
+                key={plan.name}
+                className={`rounded-[32px] border p-8 shadow-xl ${plan.featured ? "border-sky-400 bg-white text-zinc-900" : "border-white/10 bg-white/5"}`}
+              >
+                <div className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${plan.featured ? "bg-sky-100 text-sky-700" : "bg-white/10 text-zinc-200"}`}>
+                  {plan.badge}
+                </div>
+                <h3 className="mt-5 text-2xl font-semibold">{plan.name}</h3>
+                <div className="mt-4 text-5xl font-semibold">{plan.price}</div>
+                <p className={`mt-4 text-sm leading-7 ${plan.featured ? "text-zinc-600" : "text-zinc-300"}`}>{plan.description}</p>
+                <div className="mt-6 space-y-3">
+                  {plan.features.map((feature) => (
+                    <div key={feature} className={`flex items-start gap-3 text-sm ${plan.featured ? "text-zinc-700" : "text-zinc-200"}`}>
+                      <Check className="mt-0.5 h-4 w-4" />
+                      <span>{feature}</span>
+                    </div>
+                  ))}
+                </div>
+                <a
+                  href={plan.name === "Starter" ? STRIPE_LINKS.starter : plan.name === "Performance" ? STRIPE_LINKS.performance : STRIPE_LINKS.elite}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`mt-8 inline-flex w-full items-center justify-center rounded-2xl px-5 py-3 text-sm font-semibold transition hover:-translate-y-0.5 ${plan.featured ? "bg-zinc-950 text-white" : "bg-white text-zinc-950"}`}
+                >
+                  {plan.cta}
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+        <div className="grid gap-8 rounded-[36px] border border-zinc-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-8 shadow-sm lg:grid-cols-[1.04fr_0.96fr] lg:p-12">
+          <div>
+            <Badge>Built to collect leads too</Badge>
+            <h2 className="mt-5 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
+              Not everyone buys today. Capture them anyway.
+            </h2>
+            <p className="mt-5 max-w-2xl text-base leading-8 text-zinc-600">
+              Offer a free mini preview or quick fueling checklist, then follow up with email to sell the full plan later.
+            </p>
+          </div>
+
+          <div className="rounded-[30px] border border-zinc-200 bg-white p-6 shadow-md">
+            <label className="text-sm font-medium text-zinc-700">Email address</label>
+            <input type="email" placeholder="athlete@email.com" className="mt-2 w-full rounded-2xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-sky-500" />
+            <label className="mt-4 block text-sm font-medium text-zinc-700">What best describes you?</label>
+            <select className="mt-2 w-full rounded-2xl border border-zinc-300 px-4 py-3 outline-none transition focus:border-sky-500">
+              <option>Athlete</option>
+              <option>Parent</option>
+              <option>Coach</option>
+            </select>
+            <button
+              onClick={handleLeadCapture}
+              className="mt-5 w-full rounded-2xl bg-sky-500 px-5 py-3 text-sm font-semibold text-white shadow-xl shadow-sky-200 transition hover:-translate-y-0.5"
+            >
+              Get My Free Preview
+            </button>
+            <p className="mt-3 text-xs text-zinc-500">Then send them to checkout or follow up by email.</p>
+            {leadMessage ? <p className="mt-3 text-sm text-zinc-600">{leadMessage}</p> : null}
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-zinc-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-8 text-sm text-zinc-500 md:flex-row md:items-center md:justify-between lg:px-8">
+          <div>© 2026 PeakFuel AI. Fuel smarter. Recover stronger.</div>
+          <div className="flex gap-6">
+            <a href="#" className="hover:text-zinc-900">Privacy</a>
+            <a href="#" className="hover:text-zinc-900">Terms</a>
+            <a href="#" className="hover:text-zinc-900">Contact</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
